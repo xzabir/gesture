@@ -1,517 +1,190 @@
 <!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Gesture — perform animation</title>
-<meta name="description" content="Conduct typography with your cursor, record the performance, export editable keyframes.">
-<style>
-  :root {
-    --bg: #101010;
-    --ink: #f2f0ea;
-    --dim: #8a877f;
-    --line: #2b2b28;
-    --accent: #d9ff4b;
-  }
-  * { box-sizing: border-box; margin: 0; }
-  html, body { height: 100%; }
-  body {
-    background: var(--bg);
-    color: var(--ink);
-    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
-    overflow: hidden;
-    -webkit-font-smoothing: antialiased;
-  }
-  #stage {
-    position: fixed;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    display: block;
-    touch-action: none;
-    cursor: crosshair;
-  }
-  .mono {
-    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-    font-size: 11px;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-  }
-  header {
-    position: fixed;
-    top: 0; left: 0; right: 0;
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    padding: 26px 32px;
-    pointer-events: none;
-  }
-  header .mark { font-size: 17px; font-weight: 700; letter-spacing: -0.01em; }
-  header .mark sup { color: var(--accent); font-size: 10px; }
-  header .tag { color: var(--dim); }
-  #readout { color: var(--dim); font-variant-numeric: tabular-nums; }
-  #readout b { color: var(--ink); font-weight: 400; }
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Gesture — perform animation</title>
+    <meta
+      name="description"
+      content="Conduct typography with your cursor, record the performance, edit the curve, export keyframes anywhere."
+    />
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="mark" href="./" aria-label="Gesture home">Gesture<sup>®</sup></a>
+      <p class="tag mono">Perform animation — don't keyframe it</p>
+      <div class="readout mono" id="readout" aria-hidden="true"></div>
+    </header>
 
-  #hint {
-    position: fixed;
-    left: 0; right: 0;
-    bottom: 108px;
-    text-align: center;
-    color: var(--dim);
-    pointer-events: none;
-    transition: opacity 0.6s ease;
-  }
-  #hint.gone { opacity: 0; }
+    <main
+      class="stage"
+      id="stage"
+      aria-label="Stage. Move your pointer to conduct the selected layer. Press and hold to swell it."
+    >
+      <div class="stage-frame" aria-hidden="true"></div>
+      <div class="stage-cross" aria-hidden="true"></div>
+      <div class="layers-stage" id="layers-stage"></div>
+      <div class="baton" id="baton" aria-hidden="true"><span></span></div>
+      <p class="hint mono" id="hint">
+        Move to conduct &nbsp;·&nbsp; press to swell &nbsp;·&nbsp; R to record
+      </p>
 
-  #bar {
-    position: fixed;
-    left: 50%;
-    bottom: 34px;
-    transform: translateX(-50%);
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 8px;
-    border: 1px solid var(--line);
-    border-radius: 999px;
-    background: rgba(16, 16, 16, 0.82);
-    backdrop-filter: blur(10px);
-    white-space: nowrap;
-  }
-  button, select {
-    font: inherit;
-    color: var(--ink);
-    background: transparent;
-    border: 1px solid transparent;
-    border-radius: 999px;
-    padding: 9px 16px;
-    cursor: pointer;
-  }
-  button:hover:not(:disabled), select:hover { border-color: var(--line); }
-  button:disabled { color: #55534d; cursor: default; }
-  button:focus-visible, select:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
-  }
-  #record .dot {
-    display: inline-block;
-    width: 8px; height: 8px;
-    margin-right: 8px;
-    border-radius: 50%;
-    background: var(--accent);
-    vertical-align: 1px;
-  }
-  #record[aria-pressed="true"] {
-    background: var(--accent);
-    color: #141a05;
-  }
-  #record[aria-pressed="true"] .dot {
-    background: #141a05;
-    animation: pulse 1s ease-in-out infinite;
-  }
-  @keyframes pulse { 50% { opacity: 0.25; } }
-  #export:not(:disabled) { color: var(--accent); }
-  .sep { width: 1px; height: 20px; background: var(--line); }
-  select { appearance: none; padding-right: 10px; color: var(--dim); }
-  select option { background: var(--bg); color: var(--ink); }
-  #status { color: var(--dim); padding: 0 10px 0 4px; font-variant-numeric: tabular-nums; }
+      <aside class="rail" aria-label="Layers">
+        <div class="rail-head mono">
+          <span>Layers</span>
+          <span class="rail-add">
+            <button id="add-type" type="button" title="Add a type layer">+ Type</button>
+            <button id="add-shape" type="button" title="Add a shape layer">
+              + Shape
+            </button>
+          </span>
+        </div>
+        <ul class="layer-list" id="layer-list"></ul>
+        <div class="layer-edit" id="layer-edit">
+          <label class="mono" for="layer-text">Text</label>
+          <input
+            id="layer-text"
+            type="text"
+            maxlength="18"
+            autocomplete="off"
+            spellcheck="false"
+          />
+          <div class="layer-edit-row">
+            <button id="shape-kind" type="button" class="mono" hidden>
+              Shape: disc
+            </button>
+            <button id="layer-delete" type="button" class="mono danger">
+              Delete layer
+            </button>
+          </div>
+        </div>
+      </aside>
+    </main>
 
-  footer {
-    position: fixed;
-    left: 32px; right: 32px; bottom: 30px;
-    display: flex;
-    justify-content: space-between;
-    color: #55534d;
-    pointer-events: none;
-  }
-  @media (max-width: 1100px) {
-    footer { display: none; }
-  }
-  @media (max-width: 760px) {
-    header { padding: 20px; }
-    header .tag, #readout { display: none; }
-    #bar { bottom: 22px; max-width: calc(100vw - 24px); overflow-x: auto; }
-    #status { display: none; }
-    #hint { bottom: 92px; padding: 0 20px; }
-  }
-</style>
-</head>
-<body>
+    <section class="curve-panel" id="curve-panel" aria-label="Curve editor">
+      <div class="curve-head">
+        <span class="mono curve-title"
+          >Curve — <b id="curve-layer-name">Gesture</b></span
+        >
+        <div
+          class="prop-chips mono"
+          id="prop-chips"
+          role="group"
+          aria-label="Property to edit"
+        ></div>
+        <span class="curve-tools mono">
+          <button id="key-add" type="button" title="Add a keyframe at the playhead">
+            + Key
+          </button>
+          <button id="key-delete" type="button" title="Delete the selected keyframe">
+            − Key
+          </button>
+          <span class="curve-readout" id="curve-readout"></span>
+        </span>
+      </div>
+      <canvas
+        id="curve"
+        tabindex="0"
+        aria-label="Keyframe curve. Drag points to edit. Double-click to add a keyframe. Arrow keys nudge the selected keyframe, Delete removes it."
+      ></canvas>
+    </section>
 
-<canvas id="stage" aria-label="A stage where the word Gesture follows your cursor. Move to conduct it, then record and export keyframes."></canvas>
+    <footer class="transport">
+      <div class="scrub-row">
+        <span class="time mono" id="time-now">0.00s</span>
+        <input
+          id="scrub"
+          type="range"
+          min="0"
+          max="4"
+          step="0.001"
+          value="0"
+          aria-label="Scrub timeline"
+        />
+        <span class="time mono dim" id="time-end">4.00s</span>
+      </div>
+      <div class="bar mono">
+        <button
+          id="conduct"
+          type="button"
+          aria-pressed="true"
+          title="Conduct mode: pointer moves the selected layer"
+        >
+          Conduct
+        </button>
+        <button
+          id="record"
+          type="button"
+          aria-pressed="false"
+          title="Record a take (R)"
+        >
+          <span class="dot" aria-hidden="true"></span
+          ><span id="record-label">Record</span>
+        </button>
+        <button
+          id="play"
+          type="button"
+          aria-pressed="false"
+          title="Play or pause (Space)"
+        >
+          <span id="play-label">Play</span>
+        </button>
+        <button id="loop" type="button" aria-pressed="true" title="Loop playback (L)">
+          Loop
+        </button>
+        <span class="sep" aria-hidden="true"></span>
+        <button
+          id="curve-toggle"
+          type="button"
+          aria-pressed="true"
+          aria-expanded="true"
+          aria-controls="curve-panel"
+          title="Show or hide the curve editor"
+        >
+          Curve
+        </button>
+        <label class="fps-wrap">
+          <span class="sr-only">Frame rate</span>
+          <select id="fps" aria-label="Frame rate for recording and export">
+            <option value="12">12 fps</option>
+            <option value="24">24 fps</option>
+            <option value="30" selected>30 fps</option>
+            <option value="60">60 fps</option>
+          </select>
+        </label>
+        <span class="sep" aria-hidden="true"></span>
+        <span class="export-wrap">
+          <button id="export" type="button" aria-haspopup="menu" aria-expanded="false">
+            Export ↓
+          </button>
+          <span class="export-menu" id="export-menu" role="menu" hidden>
+            <button type="button" role="menuitem" data-export="json">
+              JSON <em>gesture.json</em>
+            </button>
+            <button type="button" role="menuitem" data-export="css">
+              CSS keyframes <em>.css</em>
+            </button>
+            <button type="button" role="menuitem" data-export="waapi">
+              Web Animations <em>.js</em>
+            </button>
+            <button type="button" role="menuitem" data-export="ae">
+              After Effects <em>.jsx</em>
+            </button>
+            <button type="button" role="menuitem" data-export="blender">
+              Blender <em>.py</em>
+            </button>
+          </span>
+        </span>
+        <span class="status" id="status" role="status" aria-live="polite"
+          >Demo take loaded — record over it</span
+        >
+      </div>
+      <p class="keys mono" aria-hidden="true">
+        Space play · R record · L loop · ←/→ scrub
+      </p>
+    </footer>
 
-<header>
-  <div class="mark">Gesture<sup>®</sup></div>
-  <div class="tag mono">Perform animation</div>
-  <div id="readout" class="mono" aria-hidden="true"></div>
-</header>
-
-<p id="hint" class="mono">Move to conduct &nbsp;·&nbsp; press to swell</p>
-
-<div id="bar" class="mono">
-  <button id="record" aria-pressed="false"><span class="dot"></span><span id="record-label">Record</span></button>
-  <button id="play" disabled>Play</button>
-  <div class="sep"></div>
-  <select id="fps" aria-label="Export frame rate">
-    <option value="24">24 fps</option>
-    <option value="30" selected>30 fps</option>
-    <option value="60">60 fps</option>
-  </select>
-  <button id="export" disabled>Export keyframes</button>
-  <span id="status" role="status">Ready</span>
-</div>
-
-<footer class="mono">
-  <span>By Zabir Hossain</span>
-  <span>Keyframes out — editable anywhere</span>
-</footer>
-
-<noscript><p style="position:fixed;inset:auto 0 50% 0;text-align:center">Gesture needs JavaScript to conduct.</p></noscript>
-
-<script type="module">
-import { clamp, smooth, createRecorder, toKeyframes, keyframesToJSON } from './src/gesture.js';
-
-const canvas = document.getElementById('stage');
-const ctx = canvas.getContext('2d');
-const recordBtn = document.getElementById('record');
-const recordLabel = document.getElementById('record-label');
-const playBtn = document.getElementById('play');
-const exportBtn = document.getElementById('export');
-const fpsSelect = document.getElementById('fps');
-const statusEl = document.getElementById('status');
-const readoutEl = document.getElementById('readout');
-const hintEl = document.getElementById('hint');
-
-const WORD = 'GESTURE';
-const ACCENT = '#d9ff4b';
-const INK = '#f2f0ea';
-
-let w = 0, h = 0;
-function resize() {
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  const oldW = w, oldH = h;
-  w = window.innerWidth;
-  h = window.innerHeight;
-  canvas.width = Math.round(w * dpr);
-  canvas.height = Math.round(h * dpr);
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  if (oldW && oldH) {
-    state.x.v *= w / oldW;
-    state.y.v *= h / oldH;
-    for (const letter of letters) {
-      letter.x *= w / oldW;
-      letter.y *= h / oldH;
-    }
-  } else {
-    state.x.v = w / 2;
-    state.y.v = h * 0.46;
-    for (const letter of letters) { letter.x = w / 2; letter.y = h * 0.46; }
-  }
-}
-
-// A spring is a value plus its velocity, pulled toward a target.
-const spring = (v) => ({ v, vel: 0 });
-function pull(s, target, stiffness, damping, dt) {
-  s.vel += ((target - s.v) * stiffness - s.vel * damping) * dt;
-  s.v += s.vel * dt;
-  return s.v;
-}
-
-const state = {
-  x: spring(0), y: spring(0),
-  scale: spring(1), rotation: spring(0),
-  weight: spring(560), tracking: spring(0),
-};
-const letters = [...WORD].map(() => ({ x: 0, y: 0, vx: 0, vy: 0 }));
-
-const pointer = { x: 0.5, y: 0.5, vx: 0, vy: 0, press: 0, seen: false, lastMove: 0 };
-const trail = [];
-const recorder = createRecorder();
-let mode = 'live'; // live | recording | playing
-let playStartedAt = 0;
-const stillness = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-function setStatus(text) { statusEl.textContent = text; }
-
-function onPointer(event) {
-  const now = performance.now();
-  const nx = event.clientX / w;
-  const ny = event.clientY / h;
-  if (pointer.seen && now > pointer.lastMove) {
-    const dt = (now - pointer.lastMove) / 1000;
-    pointer.vx = smooth(pointer.vx, (event.clientX - pointer.x * w) / dt, 0.35);
-    pointer.vy = smooth(pointer.vy, (event.clientY - pointer.y * h) / dt, 0.35);
-  }
-  pointer.x = nx;
-  pointer.y = ny;
-  pointer.seen = true;
-  pointer.lastMove = now;
-  hintEl.classList.add('gone');
-  trail.push({ x: event.clientX, y: event.clientY, t: now });
-  if (trail.length > 42) trail.shift();
-}
-
-window.addEventListener('pointermove', onPointer);
-canvas.addEventListener('pointerdown', (event) => {
-  onPointer(event);
-  pointer.press = 1;
-  canvas.setPointerCapture(event.pointerId);
-});
-for (const type of ['pointerup', 'pointercancel']) {
-  window.addEventListener(type, () => { pointer.press = 0; });
-}
-window.addEventListener('resize', resize);
-resize();
-
-// What the hand is asking for this frame.
-function target(now) {
-  if (mode === 'playing') {
-    const samples = recorder.samples;
-    const elapsed = now - playStartedAt;
-    const duration = samples[samples.length - 1].t;
-    if (elapsed >= duration) {
-      stopPlayback();
-    } else {
-      let i = 1;
-      while (samples[i].t < elapsed) i += 1;
-      const a = samples[i - 1], b = samples[i];
-      const k = b.t === a.t ? 0 : (elapsed - a.t) / (b.t - a.t);
-      const mix = (key, fallback) => smooth(a[key] ?? fallback, b[key] ?? fallback, k);
-      return {
-        x: mix('x', 0.5) * w,
-        y: mix('y', 0.46) * h,
-        scale: mix('scale', 1),
-        rotation: mix('rotation', 0),
-        weight: mix('weight', 560),
-        tracking: 0,
-        progress: duration ? elapsed / duration : 1,
-      };
-    }
-  }
-
-  let nx = pointer.x, ny = pointer.y;
-  if (!pointer.seen && !stillness) {
-    // Idle: the word conducts itself until a hand shows up.
-    const t = now / 1000;
-    nx = 0.5 + Math.sin(t * 0.55) * 0.26;
-    ny = 0.5 + Math.sin(t * 0.83 + 1.2) * 0.2;
-  }
-  const speed = Math.hypot(pointer.vx, pointer.vy);
-  return {
-    x: w * (0.5 + (nx - 0.5) * 0.42),
-    y: h * (0.46 + (ny - 0.5) * 0.42),
-    scale: 0.78 + ny * 0.48 + pointer.press * 0.12,
-    rotation: (nx - 0.5) * 0.28 + clamp(pointer.vx * 0.00012, -0.18, 0.18),
-    weight: clamp(240 + ny * 560 + pointer.press * 100, 100, 900),
-    tracking: clamp(speed / 4200, 0, 1),
-    progress: null,
-  };
-}
-
-function draw(now, goal) {
-  ctx.clearRect(0, 0, w, h);
-
-  // Stage frame and centre lines, barely there.
-  ctx.strokeStyle = 'rgba(242,240,234,0.07)';
-  ctx.lineWidth = 1;
-  ctx.strokeRect(16.5, 16.5, w - 33, h - 33);
-  ctx.beginPath();
-  ctx.moveTo(w / 2, 16); ctx.lineTo(w / 2, h - 16);
-  ctx.moveTo(16, h * 0.46); ctx.lineTo(w - 16, h * 0.46);
-  ctx.stroke();
-
-  // The baton trail.
-  if (trail.length > 1 && mode !== 'playing') {
-    ctx.beginPath();
-    trail.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
-    ctx.strokeStyle = 'rgba(217,255,75,0.35)';
-    ctx.lineWidth = 1.5;
-    ctx.lineJoin = 'round';
-    ctx.stroke();
-  }
-
-  const size = Math.min(w * 0.155, h * 0.34) * state.scale.v;
-  const weight = Math.round(state.weight.v / 10) * 10;
-  ctx.font = `${weight} ${size}px "Helvetica Neue", Helvetica, Arial, sans-serif`;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-
-  const tracking = state.tracking.v * size * 0.09;
-  const widths = [...WORD].map((ch) => ctx.measureText(ch).width);
-  const total = widths.reduce((sum, n) => sum + n, 0) + tracking * (WORD.length - 1);
-
-  // Each letter chases its slot, a little lazier than the one before it.
-  const cos = Math.cos(state.rotation.v);
-  const sin = Math.sin(state.rotation.v);
-  let cursor = -total / 2;
-  const slots = widths.map((width) => {
-    const offset = cursor + width / 2;
-    cursor += width + tracking;
-    return {
-      x: state.x.v + offset * cos,
-      y: state.y.v + offset * sin,
-    };
-  });
-
-  const echoX = clamp(pointer.vx * 0.008, -14, 14);
-  const echoY = clamp(pointer.vy * 0.008, -14, 14);
-
-  letters.forEach((letter, i) => {
-    const stiffness = 150 - i * 11;
-    letter.vx += ((slots[i].x - letter.x) * stiffness - letter.vx * 15) * frameDt;
-    letter.vy += ((slots[i].y - letter.y) * stiffness - letter.vy * 15) * frameDt;
-    letter.x += letter.vx * frameDt;
-    letter.y += letter.vy * frameDt;
-
-    const tilt = state.rotation.v + clamp((slots[i].x - letter.x) * 0.0012, -0.22, 0.22);
-    for (const [fill, dx, dy] of [[ACCENT, -echoX, -echoY], [INK, 0, 0]]) {
-      ctx.save();
-      ctx.translate(letter.x + dx, letter.y + dy);
-      ctx.rotate(tilt);
-      ctx.fillStyle = fill;
-      ctx.globalAlpha = fill === ACCENT ? 0.32 : 1;
-      ctx.fillText(WORD[i], 0, 0);
-      ctx.restore();
-    }
-  });
-  ctx.globalAlpha = 1;
-
-  // Conductor tip.
-  if (pointer.seen && mode !== 'playing') {
-    ctx.beginPath();
-    ctx.arc(pointer.x * w, pointer.y * h, pointer.press ? 17 : 12, 0, Math.PI * 2);
-    ctx.strokeStyle = ACCENT;
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.arc(pointer.x * w, pointer.y * h, 2, 0, Math.PI * 2);
-    ctx.fillStyle = ACCENT;
-    ctx.fill();
-  }
-
-  if (goal.progress !== null) {
-    ctx.fillStyle = ACCENT;
-    ctx.fillRect(16, h - 18, (w - 32) * goal.progress, 2);
-  }
-}
-
-let frameDt = 1 / 60;
-let lastFrame = performance.now();
-
-function frame(now) {
-  frameDt = clamp((now - lastFrame) / 1000, 0.001, 0.033);
-  lastFrame = now;
-
-  // Pointer velocity cools off when the hand rests.
-  const decay = Math.exp(-frameDt * 5);
-  pointer.vx *= decay;
-  pointer.vy *= decay;
-  while (trail.length && now - trail[0].t > 420) trail.shift();
-
-  const goal = target(now);
-  // Playback tracks tightly; a live hand gets more spring.
-  const grip = mode === 'playing' ? 2.2 : 1;
-  pull(state.x, goal.x, 55 * grip, 11 * grip, frameDt);
-  pull(state.y, goal.y, 55 * grip, 11 * grip, frameDt);
-  pull(state.scale, goal.scale, 70 * grip, 13 * grip, frameDt);
-  pull(state.rotation, goal.rotation, 80 * grip, 14 * grip, frameDt);
-  pull(state.weight, goal.weight, 60 * grip, 14 * grip, frameDt);
-  pull(state.tracking, goal.tracking, 45, 12, frameDt);
-
-  if (mode === 'recording') {
-    recorder.add({
-      t: now,
-      x: state.x.v / w,
-      y: state.y.v / h,
-      scale: state.scale.v,
-      rotation: state.rotation.v,
-      weight: state.weight.v,
-    });
-    setStatus(`${((now - recordStartedAt) / 1000).toFixed(1)}s`);
-  }
-
-  draw(now, goal);
-
-  readoutEl.innerHTML =
-    `x <b>${(state.x.v / w).toFixed(2)}</b> &nbsp; y <b>${(state.y.v / h).toFixed(2)}</b>` +
-    ` &nbsp; scale <b>${state.scale.v.toFixed(2)}</b> &nbsp; rot <b>${Math.round(state.rotation.v * 180 / Math.PI)}°</b>`;
-
-  requestAnimationFrame(frame);
-}
-requestAnimationFrame(frame);
-
-// --- controls ---
-
-let recordStartedAt = 0;
-
-function toggleRecord() {
-  if (mode === 'playing') return;
-  if (mode === 'recording') {
-    recorder.stop();
-    mode = 'live';
-    recordBtn.setAttribute('aria-pressed', 'false');
-    recordLabel.textContent = 'Record';
-    const seconds = recorder.samples.length
-      ? recorder.samples[recorder.samples.length - 1].t / 1000
-      : 0;
-    const usable = recorder.samples.length > 1;
-    playBtn.disabled = !usable;
-    exportBtn.disabled = !usable;
-    setStatus(usable ? `${seconds.toFixed(1)}s captured` : 'Too short — try again');
-  } else {
-    recorder.start(performance.now());
-    recordStartedAt = performance.now();
-    mode = 'recording';
-    recordBtn.setAttribute('aria-pressed', 'true');
-    recordLabel.textContent = 'Stop';
-    playBtn.disabled = true;
-    exportBtn.disabled = true;
-    setStatus('0.0s');
-  }
-}
-
-function stopPlayback() {
-  mode = 'live';
-  playBtn.textContent = 'Play';
-  recordBtn.disabled = false;
-  setStatus('Played back');
-}
-
-function togglePlay() {
-  if (mode === 'playing') { stopPlayback(); return; }
-  if (mode !== 'live' || recorder.samples.length < 2) return;
-  mode = 'playing';
-  playStartedAt = performance.now();
-  playBtn.textContent = 'Stop';
-  recordBtn.disabled = true;
-  setStatus('Playing');
-}
-
-function exportKeyframes() {
-  const fps = Number(fpsSelect.value);
-  const keyframes = toKeyframes(recorder.samples, { fps });
-  const blob = new Blob([keyframesToJSON(keyframes)], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = 'gesture-keyframes.json';
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-  setStatus(`${keyframes.length} keyframes · ${fps} fps`);
-}
-
-recordBtn.addEventListener('click', toggleRecord);
-playBtn.addEventListener('click', togglePlay);
-exportBtn.addEventListener('click', exportKeyframes);
-
-window.addEventListener('keydown', (event) => {
-  if (event.target.tagName === 'SELECT' || event.metaKey || event.ctrlKey) return;
-  const key = event.key.toLowerCase();
-  if (key === ' ' && event.target.tagName === 'BUTTON') return; // let the button have it
-  if (key === 'r') toggleRecord();
-  else if (key === 'p' || key === ' ') { event.preventDefault(); togglePlay(); }
-  else if (key === 'e' && !exportBtn.disabled) exportKeyframes();
-});
-</script>
-</body>
+    <noscript><p class="noscript">Gesture needs JavaScript to conduct.</p></noscript>
+    <script type="module" src="./src/app/main.ts"></script>
+  </body>
 </html>

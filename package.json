@@ -1,0 +1,64 @@
+{
+  "name": "gesture",
+  "version": "0.2.0",
+  "description": "Perform animation. Conduct typography and motion with pointer or touch, record the take, export editable keyframes.",
+  "type": "module",
+  "license": "MIT",
+  "author": "Zabir Hossain",
+  "homepage": "https://xzabir.github.io/gesture/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/xzabir/gesture.git"
+  },
+  "bugs": {
+    "url": "https://github.com/xzabir/gesture/issues"
+  },
+  "keywords": [
+    "animation",
+    "keyframes",
+    "motion",
+    "typography",
+    "pointer",
+    "performance",
+    "timeline",
+    "easing"
+  ],
+  "main": "./dist/gesture.cjs",
+  "module": "./dist/gesture.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/gesture.js",
+      "require": "./dist/gesture.cjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist"
+  ],
+  "sideEffects": false,
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build && vite build --mode lib && tsc -p tsconfig.build.json",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.0.0",
+    "@types/node": "^22.20.8",
+    "eslint": "^9.0.0",
+    "prettier": "^3.0.0",
+    "typescript": "^5.7.0",
+    "typescript-eslint": "^8.0.0",
+    "vite": "^6.0.0",
+    "vitest": "^3.0.0"
+  }
+}
